@@ -17,7 +17,7 @@ import math
 import time
 
 # --- 1. SET UP THE VIRGINIA CALCULATOR DISPLAY ---
-st.set_page_config(page_title="Virginia Testing Calculator", page_icon="🧮", layout="wide")
+st.set_page_config(page_title="Virginia Testing Calculator", page_icon="🧮", layout="centered")
 
 
 
