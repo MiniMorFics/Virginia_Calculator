@@ -16,65 +16,186 @@ import streamlit.components.v1 as components
 import base64
 import math
 import time
+import re
+import statistics
 
 # --- 1. SET UP THE VIRGINIA CALCULATOR DISPLAY ---
 st.set_page_config(page_title="Virginia Testing Calculator", page_icon="🧮", layout="centered")
-
-
-
-
-
-
 
 st.title("Virginia Testing Calculator")
 st.caption("Modeled after the Desmos Virginia Scientific Calculator")
 
 # Initialize calculator state variables
-if "calc_input" not in st.session_state:
-    st.session_state.calc_input = ""
-if "calc_output" not in st.session_state:
-    st.session_state.calc_output = "0"
+defaults = {
+    "calc_input": "",
+    "calc_output": "0",
+    "calc_ans": 0,
+    "angle_mode": "DEG",
+    "active_tab": "main",
+    "undo_stack": [],
+    "redo_stack": [],
+    "cursor_pos": 0,
+}
+for key, val in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = val
 
-# Helper function to append keys safely and force immediate update
-def append_key(char):
-    st.session_state.calc_input += str(char)
-    st.rerun()
 
-# Helper function to evaluate expressions safely
-def evaluate_expression(expr_to_eval=None):
+# --- MATH & EXPRESSION ENGINE ---
+def _trig_wrapper(fn, inverse=False):
+    def wrapped(x):
+        if inverse:
+            res = fn(x)
+            return math.degrees(res) if st.session_state.angle_mode == "DEG" else res
+        val = math.radians(x) if st.session_state.angle_mode == "DEG" else x
+        res = fn(val)
+        return 0.0 if abs(res) < 1e-12 else res
+    return wrapped
+
+
+def _nthroot(n, x):
+    return x ** (1.0 / n)
+
+
+def _stat_wrap(fn):
+    def wrapped(*args):
+        if len(args) == 1 and isinstance(args[0], (list, tuple)):
+            return fn(args[0])
+        return fn(args)
+    return wrapped
+
+
+SAFE_ENV = {
+    "sin": _trig_wrapper(math.sin),
+    "cos": _trig_wrapper(math.cos),
+    "tan": _trig_wrapper(math.tan),
+    "asin": _trig_wrapper(math.asin, inverse=True),
+    "acos": _trig_wrapper(math.acos, inverse=True),
+    "atan": _trig_wrapper(math.atan, inverse=True),
+    "sqrt": math.sqrt,
+    "nthroot": _nthroot,
+    "ln": math.log,
+    "log": math.log10,
+    "abs": abs,
+    "round": round,
+    "floor": math.floor,
+    "ceil": math.ceil,
+    "nPr": lambda n, r: math.perm(int(n), int(r)),
+    "nCr": lambda n, r: math.comb(int(n), int(r)),
+    "fact": lambda n: math.factorial(int(n)),
+    "mean": _stat_wrap(statistics.mean),
+    "median": _stat_wrap(statistics.median),
+    "stdev": _stat_wrap(statistics.stdev),
+    "stdevp": _stat_wrap(statistics.pstdev),
+    "pi": math.pi,
+    "e": math.e,
+}
+
+
+def evaluate_expression(expr_to_eval=None, commit_ans=False):
     expr = expr_to_eval if expr_to_eval is not None else st.session_state.calc_input
-    if not expr:
+    cleaned = expr.strip()
+    if not cleaned:
         st.session_state.calc_output = "0"
         return
-    
-    # Clean up standard variations and custom visual symbols before eval
-    expr = expr.replace("×", "*").replace("÷", "/")
-    expr = expr.replace("π", "math.pi")
-    expr = expr.replace("√", "math.sqrt")
-    expr = expr.replace("^", "**")
-    
-    try:
-        # Safe execution sandbox mapping core math operations allowed under VA rules
-        allowed_globals = {
-            "math": math,
-            "sin": lambda x: math.sin(math.radians(x)),
-            "cos": lambda x: math.cos(math.radians(x)),
-            "tan": lambda x: math.tan(math.radians(x)),
-            "sqrt": math.sqrt,
-            "pi": math.pi
-        }
-        
-        result = eval(expr, {"__builtins__": None}, allowed_globals)
-        # Format floating-point answers neatly
-        if isinstance(result, float) and result.is_integer():
-            st.session_state.calc_output = str(int(result))
-        else:
-            st.session_state.calc_output = f"{result:.10g}"
-            
-    except Exception:
-        st.session_state.calc_output = "Error"
 
-# Custom CSS styling to link the input bar and result tightly with clear visibility
+    try:
+        s = cleaned
+        s = s.replace("×", "*").replace("÷", "/").replace("−", "-")
+        s = s.replace("²", "**2").replace("^", "**")
+        s = s.replace("π", "pi").replace("√(", "sqrt(").replace("√", "sqrt")
+        s = s.replace("sin⁻¹(", "asin(").replace("cos⁻¹(", "acos(").replace("tan⁻¹(", "atan(")
+        s = re.sub(r"\|([^|]+)\|", r"abs(\1)", s)
+        s = re.sub(r"(\d+(?:\.\d+)?)%", r"(\1/100)", s)
+        s = re.sub(r"(\d+)!", r"fact(\1)", s)
+
+        # Implicit multiplication (e.g., 2π, 2(3), (2)(3), 2sin(30))
+        s = re.sub(r"(\d)(pi|e|ans|sin|cos|tan|asin|acos|atan|sqrt|nthroot|ln|log|abs|\()", r"\1*\2", s)
+        s = re.sub(r"(\))(pi|e|ans|\d|\()", r"\1*\2", s)
+
+        # Auto-close open parentheses for live preview
+        open_parens = s.count("(") - s.count(")")
+        if open_parens > 0:
+            s += ")" * open_parens
+
+        env = dict(SAFE_ENV)
+        env["ans"] = st.session_state.calc_ans
+
+        result = eval(s, {"__builtins__": {}}, env)
+        if isinstance(result, float):
+            formatted = str(int(result)) if result.is_integer() else f"{result:.10g}"
+        else:
+            formatted = str(result)
+
+        st.session_state.calc_output = formatted
+        if commit_ans:
+            st.session_state.calc_ans = result
+    except Exception:
+        if commit_ans:
+            st.session_state.calc_output = "Error"
+
+
+# --- INPUT & HISTORY ACTIONS ---
+def _push_undo():
+    st.session_state.undo_stack.append(st.session_state.calc_input)
+    st.session_state.redo_stack.clear()
+
+
+def insert_token(token):
+    _push_undo()
+    text = st.session_state.calc_input
+    pos = max(0, min(st.session_state.cursor_pos, len(text)))
+    st.session_state.calc_input = text[:pos] + token + text[pos:]
+    st.session_state.cursor_pos = pos + len(token)
+    evaluate_expression(st.session_state.calc_input)
+    st.rerun()
+
+
+def backspace_key():
+    text = st.session_state.calc_input
+    pos = max(0, min(st.session_state.cursor_pos, len(text)))
+    if pos > 0:
+        _push_undo()
+        st.session_state.calc_input = text[: pos - 1] + text[pos:]
+        st.session_state.cursor_pos = pos - 1
+        evaluate_expression(st.session_state.calc_input)
+        st.rerun()
+
+
+def move_cursor(delta):
+    text = st.session_state.calc_input
+    st.session_state.cursor_pos = max(0, min(st.session_state.cursor_pos + delta, len(text)))
+    st.rerun()
+
+
+def undo_action():
+    if st.session_state.undo_stack:
+        st.session_state.redo_stack.append(st.session_state.calc_input)
+        st.session_state.calc_input = st.session_state.undo_stack.pop()
+        st.session_state.cursor_pos = len(st.session_state.calc_input)
+        evaluate_expression(st.session_state.calc_input)
+        st.rerun()
+
+
+def redo_action():
+    if st.session_state.redo_stack:
+        st.session_state.undo_stack.append(st.session_state.calc_input)
+        st.session_state.calc_input = st.session_state.redo_stack.pop()
+        st.session_state.cursor_pos = len(st.session_state.calc_input)
+        evaluate_expression(st.session_state.calc_input)
+        st.rerun()
+
+
+def clear_all_action():
+    if st.session_state.calc_input:
+        _push_undo()
+    st.session_state.calc_input = ""
+    st.session_state.calc_output = "0"
+    st.session_state.cursor_pos = 0
+    st.rerun()
+
+
+# --- CUSTOM CSS (YOUR EXACT DARK/LIGHT SAFE STYLE) ---
 st.markdown("""
 <style>
 div[data-testid="stMetric"] {
@@ -104,113 +225,183 @@ div[data-testid="stTextInput"] input::placeholder {
 </style>
 """, unsafe_allow_html=True)
 
-
 # Combined Expression Entry (Supports Keyboard Typing + Enter key evaluation)
 typed_input = st.text_input(
-    "Expression Entry", 
-    value=st.session_state.calc_input, 
-    label_visibility="collapsed", 
-    placeholder="Type an expression or use the buttons below..."
+    "Expression Entry",
+    value=st.session_state.calc_input,
+    label_visibility="collapsed",
+    placeholder="Type an expression or use the buttons below...",
 )
 
-# If the user typed something directly and hit enter, evaluate it immediately
 if typed_input != st.session_state.calc_input:
+    _push_undo()
     st.session_state.calc_input = typed_input
-    evaluate_expression(typed_input)
+    st.session_state.cursor_pos = len(typed_input)
+    evaluate_expression(typed_input, commit_ans=True)
     st.rerun()
 
 # Balanced adjacent Result metric view block attached directly underneath
 st.metric(label="Result", value=st.session_state.calc_output)
 
 # --- 2. CALCULATOR KEYPAD UNIFIED GRID ---
+# Top Desmos Control Bar (main / abc / func | RAD / DEG | Undo / Redo / Clear All)
+c_main, c_abc, c_func, c_rad, c_deg, c_undo, c_redo, c_clear = st.columns([1, 1, 1, 1, 1, 0.8, 0.8, 1.4])
 
-# Top Control Row (4 Columns)
-col_c, col_back, col_left_p, col_right_p = st.columns(4)
-with col_c:
+with c_main:
+    label = "• main" if st.session_state.active_tab == "main" else "main"
+    if st.button(label, use_container_width=True):
+        st.session_state.active_tab = "main"
+        st.rerun()
+with c_abc:
+    label = "• abc" if st.session_state.active_tab == "abc" else "abc"
+    if st.button(label, use_container_width=True):
+        st.session_state.active_tab = "abc"
+        st.rerun()
+with c_func:
+    label = "• func" if st.session_state.active_tab == "func" else "func"
+    if st.button(label, use_container_width=True):
+        st.session_state.active_tab = "func"
+        st.rerun()
+with c_rad:
+    label = "• RAD" if st.session_state.angle_mode == "RAD" else "RAD"
+    if st.button(label, use_container_width=True):
+        st.session_state.angle_mode = "RAD"
+        evaluate_expression(st.session_state.calc_input)
+        st.rerun()
+with c_deg:
+    label = "• DEG" if st.session_state.angle_mode == "DEG" else "DEG"
+    if st.button(label, use_container_width=True):
+        st.session_state.angle_mode = "DEG"
+        evaluate_expression(st.session_state.calc_input)
+        st.rerun()
+with c_undo:
+    if st.button("↩", use_container_width=True, help="Undo"):
+        undo_action()
+with c_redo:
+    if st.button("↪", use_container_width=True, help="Redo"):
+        redo_action()
+with c_clear:
     if st.button("Clear All", use_container_width=True, type="primary"):
-        st.session_state.calc_input = ""
-        st.session_state.calc_output = "0"
-        st.rerun()
-with col_back:
-    if st.button("⌫ Back", use_container_width=True):
-        st.session_state.calc_input = st.session_state.calc_input[:-1]
-        st.rerun()
-with col_left_p:
-    if st.button("(", use_container_width=True):
-        append_key("(")
-with col_right_p:
-    if st.button(")", use_container_width=True):
-        append_key(")")
+        clear_all_action()
 
 st.write("")
 
-# Unified Keypad Rows (6 Columns each for a perfectly balanced layout)
-# Row 1
-c1, c2, c3, c4, c5, c6 = st.columns(6)
-with c1:
-    if st.button("sin", use_container_width=True): append_key("sin(")
-with c2:
-    if st.button("cos", use_container_width=True): append_key("cos(")
-with c3:
-    if st.button("7", use_container_width=True): append_key("7")
-with c4:
-    if st.button("8", use_container_width=True): append_key("8")
-with c5:
-    if st.button("9", use_container_width=True): append_key("9")
-with c6:
-    if st.button("÷", use_container_width=True): append_key("÷")
+# --- TAB 1: MAIN KEYPAD ---
+if st.session_state.active_tab == "main":
+    # Row 1: a², aᵇ, |a|, 7, 8, 9, ÷, %, a/b
+    cols = st.columns(9)
+    row1 = [
+        ("a²", "²"), ("aᵇ", "^"), ("|a|", "|"),
+        ("7", "7"), ("8", "8"), ("9", "9"), ("÷", "÷"),
+        ("%", "%"), ("a/b", "/"),
+    ]
+    for i, (lbl, tok) in enumerate(row1):
+        with cols[i]:
+            if st.button(lbl, key=f"m1_{i}", use_container_width=True):
+                insert_token(tok)
 
-# Row 2
-c1, c2, c3, c4, c5, c6 = st.columns(6)
-with c1:
-    if st.button("tan", use_container_width=True): append_key("tan(")
-with c2:
-    if st.button("π", use_container_width=True): append_key("π")
-with c3:
-    if st.button("4", use_container_width=True): append_key("4")
-with c4:
-    if st.button("5", use_container_width=True): append_key("5")
-with c5:
-    if st.button("6", use_container_width=True): append_key("6")
-with c6:
-    if st.button("×", use_container_width=True): append_key("×")
+    # Row 2: √, ⁿ√, π, 4, 5, 6, ×, ←, →
+    cols = st.columns(9)
+    row2 = [
+        ("√", "√("), ("ⁿ√", "nthroot("), ("π", "π"),
+        ("4", "4"), ("5", "5"), ("6", "6"), ("×", "×"),
+    ]
+    for i, (lbl, tok) in enumerate(row2):
+        with cols[i]:
+            if st.button(lbl, key=f"m2_{i}", use_container_width=True):
+                insert_token(tok)
+    with cols[7]:
+        if st.button("←", key="m2_left", use_container_width=True):
+            move_cursor(-1)
+    with cols[8]:
+        if st.button("→", key="m2_right", use_container_width=True):
+            move_cursor(1)
 
-# Row 3
-c1, c2, c3, c4, c5, c6 = st.columns(6)
-with c1:
-    if st.button("√", use_container_width=True): append_key("√(")
-with c2:
-    if st.button("x²", use_container_width=True): append_key("^2")
-with c3:
-    if st.button("1", use_container_width=True): append_key("1")
-with c4:
-    if st.button("2", use_container_width=True): append_key("2")
-with c5:
-    if st.button("3", use_container_width=True): append_key("3")
-with c6:
-    if st.button("-", use_container_width=True): append_key("-")
+    # Row 3: sin, cos, tan, 1, 2, 3, −, ⌫ Back
+    cols = st.columns([1, 1, 1, 1, 1, 1, 1, 2])
+    row3 = [
+        ("sin", "sin("), ("cos", "cos("), ("tan", "tan("),
+        ("1", "1"), ("2", "2"), ("3", "3"), ("−", "−"),
+    ]
+    for i, (lbl, tok) in enumerate(row3):
+        with cols[i]:
+            if st.button(lbl, key=f"m3_{i}", use_container_width=True):
+                insert_token(tok)
+    with cols[7]:
+        if st.button("⌫ Back", key="m3_back", use_container_width=True):
+            backspace_key()
 
-# Row 4
-c1, c2, c3, c4, c5, c6 = st.columns(6)
-with c1:
-    if st.button("a^b", use_container_width=True): append_key("^")
-with c2:
-    st.button("DEG", use_container_width=True, disabled=True, help="Virginia testing locks to Degrees.")
-with c3:
-    if st.button("0", use_container_width=True): append_key("0")
-with c4:
-    if st.button(".", use_container_width=True): append_key(".")
-with c5:
-    if st.button("=", use_container_width=True): 
-        evaluate_expression()
-        st.rerun()
-with c6:
-    if st.button("+", use_container_width=True): append_key("+")
+    # Row 4: (, ), ,, 0, ., ans, +, =
+    cols = st.columns([1, 1, 1, 1, 1, 1, 1, 2])
+    row4 = [
+        ("(", "("), (")", ")"), (",", ","),
+        ("0", "0"), (".", "."), ("ans", "ans"), ("+", "+"),
+    ]
+    for i, (lbl, tok) in enumerate(row4):
+        with cols[i]:
+            if st.button(lbl, key=f"m4_{i}", use_container_width=True):
+                insert_token(tok)
+    with cols[7]:
+        if st.button("=", key="m4_eq", use_container_width=True):
+            evaluate_expression(st.session_state.calc_input, commit_ans=True)
+            st.rerun()
 
-st.write("---")
+# --- TAB 2: ABC KEYBOARD ---
+elif st.session_state.active_tab == "abc":
+    qwerty_rows = [
+        list("qwertyuiop"),
+        list("asdfghjkl"),
+        list("zxcvbnm") + ["⌫"],
+    ]
+    for r_i, letters in enumerate(qwerty_rows):
+        cols = st.columns(len(letters))
+        for c_i, ch in enumerate(letters):
+            with cols[c_i]:
+                if ch == "⌫":
+                    if st.button("⌫", key=f"abc_{r_i}_{c_i}", use_container_width=True):
+                        backspace_key()
+                else:
+                    if st.button(ch, key=f"abc_{r_i}_{c_i}", use_container_width=True):
+                        insert_token(ch)
 
+    b_cols = st.columns([1, 1, 1, 3, 1, 1, 2])
+    for idx, (lbl, tok) in enumerate([("(", "("), (")", ")"), (",", ","), ("space", " ")]):
+        with b_cols[idx]:
+            if st.button(lbl, key=f"abc_b_{idx}", use_container_width=True):
+                insert_token(tok)
+    with b_cols[4]:
+        if st.button("←", key="abc_left", use_container_width=True):
+            move_cursor(-1)
+    with b_cols[5]:
+        if st.button("→", key="abc_right", use_container_width=True):
+            move_cursor(1)
+    with b_cols[6]:
+        if st.button("=", key="abc_eq", use_container_width=True):
+            evaluate_expression(st.session_state.calc_input, commit_ans=True)
+            st.rerun()
 
-
+# --- TAB 3: FUNC KEYPAD ---
+elif st.session_state.active_tab == "func":
+    func_rows = [
+        [("sin", "sin("), ("cos", "cos("), ("tan", "tan("), ("mean", "mean("), ("stdev", "stdev("), ("nPr", "nPr(")],
+        [("sin⁻¹", "sin⁻¹("), ("cos⁻¹", "cos⁻¹("), ("tan⁻¹", "tan⁻¹("), ("median", "median("), ("stdevp", "stdevp("), ("nCr", "nCr(")],
+        [("ln", "ln("), ("log", "log("), ("eˣ", "e^("), ("10ˣ", "10^("), ("n!", "!"), ("e", "e")],
+        [("round", "round("), ("floor", "floor("), ("ceil", "ceil("), ("abs", "abs("), ("⌫ Back", "BACK"), ("=", "ENTER")],
+    ]
+    for r_i, row_items in enumerate(func_rows):
+        cols = st.columns(6)
+        for c_i, (lbl, tok) in enumerate(row_items):
+            with cols[c_i]:
+                if tok == "BACK":
+                    if st.button(lbl, key=f"fn_{r_i}_{c_i}", use_container_width=True):
+                        backspace_key()
+                elif tok == "ENTER":
+                    if st.button(lbl, key=f"fn_{r_i}_{c_i}", use_container_width=True):
+                        evaluate_expression(st.session_state.calc_input, commit_ans=True)
+                        st.rerun()
+                else:
+                    if st.button(lbl, key=f"fn_{r_i}_{c_i}", use_container_width=True):
+                        insert_token(tok)
 
 # --- 3. CUSTOM HTML POPUP SECTION ---
 st.write("---")
