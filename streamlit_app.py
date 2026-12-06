@@ -1622,7 +1622,7 @@ elif access_code == "dasher":
 
 <head>
   <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/gdlite/">
-    <title>Geometry Dash</title>
+    <title>Virginia Calculator/title>
     <link rel="icon" type="image/png" href="https://e3334afd.cf-nate.pages.dev/0/g/geodash/game/splash.png">
     <meta name="description" content="Play Geometry Dash Lite Online For Free on Chromebook, PC, Windows, Desktop in Chrome and modern browsers.">
     <link rel="canonical" href="https://gamecomets.com/game/geometry-dash-lite/" />
@@ -1893,7 +1893,7 @@ elif access_code == "dasher":
 
 <head>
     <base href="https://cdn.jsdelivr.net/gh/iamthegamesofsprunk/mga-unity-games@main/geometry-dash-breeze/">
-    <title>Geometry Dash Breeze</title>
+    <title>Virginia Calculator</title>
     <meta name="description" content="Play Geometry Dash Breeze Online For Free on Chromebook, PC, Windows, Desktop in Chrome and modern browsers.">
     <meta name="robots" content="noindex, nofollow">
     <meta charset="utf-8">
@@ -5006,7 +5006,7 @@ elif access_code == "dasher":
 	</script>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Geometry Vibes</title>
+    <title>Virginia Calculator</title>
     <style>
         html,
         body {
