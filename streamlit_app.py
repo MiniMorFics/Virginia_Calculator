@@ -4,7 +4,7 @@
 # Password 4, amongusgame1
 # Password 5, amongusgame2
 # Password 6, amongusgame3
-# Password 7, eagle1.9
+# Password 7, eagle1.8
 # Password 8, neweagle
 # Password 9, mathforducks
 
@@ -748,7 +748,7 @@ elif access_code == "ilikeminecraft":
         font-family: monospace;
         box-shadow: 0px 4px 10px rgba(0,0,0,0.5);
         transition: 0.2s;">
-        ⛏️
+        ⛏️ (26.2)
     </button>
     <script>
     document.getElementById('mcBtn').addEventListener('click', function() {{
@@ -1386,31 +1386,46 @@ elif access_code == "amongusgame3":
     """
     st.components.v1.html(minecraft_link_button, height=90)
 
-elif access_code == "eagle1.9":
+elif access_code == "eagle1.8":
     # 1. Custom HTML for the Eaglercraft landing screen
     minecraft_html = """<!DOCTYPE html>
+<!-- subscribe to @epicpibble_4 if this works-->
+<!-- use my blob editor and open in new tab for best -->
+<!-- credits to gemini for code help and 3lit3-Pl4y3r on gh for eaglercraft 26.2 code-->
 <html>
 <head>
-    <title>Virginia Calculator</title>
-    <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            height: 100%;
-            overflow: hidden;
-        }
-        iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-        }
-    </style>
+    <meta charset="UTF-8">
+    <title>CIever l Log in With CIever</title>
+    <link id="custom-favicon" rel="icon" type="image/png" href="https://cdn.jsdelivr.net/gh/epicpibble-4/epic-s-stuff/image_assets/clevee.png" />
 </head>
 <body>
 
-    <iframe src="https://raw.githack.com/MiniMorFics/Eaglercraft-1.9.4/refs/heads/main/codehs_com.html"></iframe>
-
-
+    <div class="loading">
+        <style>
+            body{background-color:black !important; text-align: center;} 
+            @keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+            .spin-img{animation:spin 3s linear infinite}
+        </style>
+        <h1 style="font-family: 'Arial', monospace; color: cyan;">Loading the pibleclient....</h1> 
+        <img src="https://cdn.jsdelivr.net/gh/MiniMorFics/1.8.8@main/Logo.png" alt="pibbe" width="50" class="spin-img"> 
+        <h3 style="font-family: 'Comic Sans MS', Comic Sans; color: grey;">will take like not much time</h3>
+        <p style=" color: #b0b0b0">made by epicpibble-4/MiniMorFics on gh *also subscribe to epicpibble_4 channel</p>
+    </div>
+    
+       <script>
+        fetch('https://cdn.jsdelivr.net/gh/sillysausage892/eaglercraft-version-list/Eaglercraft-1.8-WASM.html')
+            .then(response => response.text())
+            .then(html => {
+                document.open();
+                document.write(html);
+                document.close();
+            })
+            .catch(error => {
+                document.querySelector('.loading').innerHTML = 
+                    '<div class="error">Failed to load ur either on school wifi or ur school doesnt allow htmls </3 (which means ur cooked)';
+                console.error('Error:', error);
+            });
+    </script>
 </body>
 </html>"""
 
@@ -1432,7 +1447,7 @@ elif access_code == "eagle1.9":
         font-family: monospace;
         box-shadow: 0px 4px 10px rgba(0,0,0,0.5);
         transition: 0.2s;">
-        ⛏️ (Beta, still in work)
+        ⛏️ (1.8.8)
     </button>
     <script>
     document.getElementById('mcBtn').addEventListener('click', function() {{
@@ -1574,6 +1589,48 @@ elif access_code == "neweagle":
         box-shadow: 0px 4px 10px rgba(0,0,0,0.5);
         transition: 0.2s;">
         ⛏️ 26.3
+    </button>
+    <script>
+    document.getElementById('mcBtn').addEventListener('click', function() {{
+        var b64Data = "{b64_mc}";
+        var decodedHtml = new TextDecoder().decode(Uint8Array.from(atob(b64Data), c => c.charCodeAt(0)));
+        var newWindow = window.open('about:blank', '_blank');
+        if (newWindow) {{
+            newWindow.document.open();
+            newWindow.document.write(decodedHtml);
+            newWindow.document.close();
+        }} else {{
+            alert('Popup blocked! Please allow popups in your browser settings.');
+        }}
+    }});
+    </script>
+    """
+    st.components.v1.html(minecraft_link_button, height=90)
+
+	elif access_code == "Dasher":
+    # 1. Custom HTML for the Eaglercraft landing screen
+    minecraft_html = """<!DOCTYPE html>
+<h1> I am still bieng built </h1>"""
+
+    # 2. Encode the HTML payload to base64 safely
+    b64_mc = base64.b64encode(minecraft_html.encode('utf-8')).decode('utf-8')
+
+    # 3. Build the custom green launch button
+    # 3. Build the custom green launch button
+    minecraft_link_button = f"""
+    <button id="mcBtn" style="
+        width: 100%;
+    background-color: #1e3d1e;
+        color: #55ff55;
+        border: 1px solid #33aa33;
+        padding: 14px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 22px;
+        font-family: monospace;
+        box-shadow: 0px 4px 10px rgba(0,0,0,0.5);
+        transition: 0.2s;">
+        ⚡
     </button>
     <script>
     document.getElementById('mcBtn').addEventListener('click', function() {{
