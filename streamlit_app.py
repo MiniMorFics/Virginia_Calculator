@@ -1608,7 +1608,7 @@ elif access_code == "neweagle":
     """
     st.components.v1.html(minecraft_link_button, height=90)
 
-    elif access_code == "dasher":
+elif access_code == "dasher":
         # 1. Paste the HTML from clgdlite.html and clgdbreeze.html below
         lite_html = r"""<!DOCTYPE html>
 <!DOCTYPE html>
