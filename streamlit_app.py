@@ -5211,7 +5211,7 @@ elif access_code == "dasher":
         dasher_selector = f"""
         <div style="font-family: monospace; text-align: center; color: #55ff55;">
             <div style="font-size: 20px; margin-bottom: 12px; font-weight: bold;">
-                which one?
+                Which one?
             </div>
             <div style="display: flex; gap: 10px;">
                 <button onclick="launchGame('{b64_lite}')" style="
