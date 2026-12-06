@@ -77,23 +77,33 @@ def evaluate_expression(expr_to_eval=None):
 # Custom CSS styling to link the input bar and result tightly with clear visibility
 st.markdown("""
 <style>
-    div[data-testid="stMetric"] {
-        background-color: #f1f3f4;
-        border-radius: 0 0 8px 8px;
-        padding: 10px 16px;
-        margin-top: -16px;
-        border: 1px solid #ccced0;
-        border-top: none;
-    }
-    div[data-testid="stTextInput"] input {
-        font-size: 22px !important;
-        font-weight: 500;
-        border-radius: 8px 8px 0 0 !important;
-        border: 1px solid #ccced0 !important;
-        background-color: #ffffff !important;
-    }
-    </style>
+div[data-testid="stMetric"] {
+    background-color: #f1f3f4;
+    border-radius: 0 0 8px 8px;
+    padding: 10px 16px;
+    margin-top: -16px;
+    border: 1px solid #ccced0;
+    border-top: none;
+}
+div[data-testid="stMetric"] * {
+    color: #1f2328 !important;
+}
+div[data-testid="stTextInput"] input {
+    font-size: 22px !important;
+    font-weight: 500;
+    border-radius: 8px 8px 0 0 !important;
+    border: 1px solid #ccced0 !important;
+    background-color: #ffffff !important;
+    color: #1f2328 !important;
+    caret-color: #1f2328 !important;
+}
+div[data-testid="stTextInput"] input::placeholder {
+    color: #6e7781 !important;
+    opacity: 1 !important;
+}
+</style>
 """, unsafe_allow_html=True)
+
 
 # Combined Expression Entry (Supports Keyboard Typing + Enter key evaluation)
 typed_input = st.text_input(
