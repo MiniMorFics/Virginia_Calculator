@@ -7,6 +7,7 @@
 # Password 7, eagle1.8
 # Password 8, neweagle
 # Password 9, mathforducks
+# Password 10, dasher
 
 
 import urllib.parse
@@ -1607,7 +1608,7 @@ elif access_code == "neweagle":
     """
     st.components.v1.html(minecraft_link_button, height=90)
 
-elif access_code == "Dasher":
+elif access_code == "dasher":
     # 1. Custom HTML for the Eaglercraft landing screen
     minecraft_html = """<!DOCTYPE html>
 <h1> I am still bieng built </h1>"""
