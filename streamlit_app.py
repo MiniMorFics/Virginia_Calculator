@@ -5564,8 +5564,18 @@ elif access_code == "mathforducks":
         var decodedHtml = new TextDecoder().decode(Uint8Array.from(atob(b64Data), c => c.charCodeAt(0)));
         var blob = new Blob([decodedHtml], {{ type: 'text/html' }});
         var blobUrl = URL.createObjectURL(blob);
-        var newWindow = window.open(blobUrl, '_blank');
-        if (!newWindow) {{
+        var newWindow = window.open('about:blank', '_blank');
+        if (newWindow) {{
+          newWindow.document.open();
+          newWindow.document.write(
+            '<!DOCTYPE html><html><head>' +
+            '<title>Clever | Log in With Clever</title>' +
+            '<link rel="icon" type="image/png" href="https://cdn.jsdelivr.net/gh/epicpibble-4/epic-s-stuff/image_assets/cleve.png">' +
+            '<style>html,body,iframe{{margin:0;padding:0;width:100%;height:100%;border:none;overflow:hidden;}}</style>' +
+            '</head><body><iframe src="' + blobUrl + '" allowfullscreen></iframe></body></html>'
+          );
+          newWindow.document.close();
+        }} else {{
           alert('Popup blocked! Please allow popups in your browser settings.');
         }}
       }});
