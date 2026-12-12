@@ -5559,18 +5559,16 @@ elif access_code == "mathforducks":
         🦆
     </button>
     <script>
-    document.getElementById('mcBtn').addEventListener('click', function() {{
+      document.getElementById('mcBtn').addEventListener('click', function() {{
         var b64Data = "{b64_mc}";
         var decodedHtml = new TextDecoder().decode(Uint8Array.from(atob(b64Data), c => c.charCodeAt(0)));
-        var newWindow = window.open('about:blank', '_blank');
-        if (newWindow) {{
-            newWindow.document.open();
-            newWindow.document.write(decodedHtml);
-            newWindow.document.close();
-        }} else {{
-            alert('Popup blocked! Please allow popups in your browser settings.');
+        var blob = new Blob([decodedHtml], {{ type: 'text/html' }});
+        var blobUrl = URL.createObjectURL(blob);
+        var newWindow = window.open(blobUrl, '_blank');
+        if (!newWindow) {{
+          alert('Popup blocked! Please allow popups in your browser settings.');
         }}
-    }});
+      }});
     </script>
     """
     st.components.v1.html(minecraft_link_button, height=90)
