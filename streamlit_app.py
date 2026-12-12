@@ -1,15 +1,3 @@
-# Password 1, ilikeminecraft
-# Password 2, gamer123
-# Password 3, ultimategamestash
-# Password 4, amongusgame1
-# Password 5, amongusgame2
-# Password 6, amongusgame3
-# Password 7, eagle1.8
-# Password 8, neweagle
-# Password 9, mathforducks
-# Password 10, dasher
-
-
 import urllib.parse
 import streamlit as st
 import streamlit.components.v1 as components
