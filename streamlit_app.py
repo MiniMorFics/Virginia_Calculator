@@ -5499,20 +5499,42 @@ elif access_code == "mathforducks":
         <p style=" color: #b0b0b0">made by epicpibble-4 on gh *also subscribe to channel</p>
     </div>
     
-       <script>
-        fetch('https://cdn.jsdelivr.net/gh/epicpibble-4/epic-s-stuff/duck-mathupdated.html')
-            .then(response => response.text())
-            .then(html => {
-                document.open();
-                document.write(html);
-                document.close();
-            })
-            .catch(error => {
-                document.querySelector('.loading').innerHTML = 
-                    '<div class="error">Failed to load ur either on school wifi or ur school doesnt allow htmls </3 (which means ur cooked)';
-                console.error('Error:', error);
-            });
+    <script>
+      fetch('https://cdn.jsdelivr.net/gh/epicpibble-4/epic-s-stuff/duck-mathupdated.html')
+        .then(response => response.text())
+        .then(html => {
+          const fixScript = `
+            <base href="https://cdn.jsdelivr.net/gh/epicpibble-4/epic-s-stuff/">
+            <script>
+              (function() {
+                const mem = {};
+                const mockStorage = {
+                  getItem: k => (k in mem ? mem[k] : null),
+                  setItem: (k, v) => { mem[k] = String(v); },
+                  removeItem: k => { delete mem[k]; },
+                  clear: () => { for (const k in mem) delete mem[k]; }
+                };
+                try { window.localStorage.getItem('test'); } catch (e) {
+                  Object.defineProperty(window, 'localStorage', { value: mockStorage });
+                }
+                try { window.sessionStorage.getItem('test'); } catch (e) {
+                  Object.defineProperty(window, 'sessionStorage', { value: mockStorage });
+                }
+              })();
+            <\/script>
+          `;
+          const patchedHtml = html.replace('<head>', '<head>' + fixScript);
+          document.open();
+          document.write(patchedHtml);
+          document.close();
+        })
+        .catch(error => {
+          document.querySelector('.loading').innerHTML =
+            '<div class="error">Failed to load ur either on school wifi or ur school doesnt allow htmls </3 (which means ur cooked)';
+          console.error('Error:', error);
+        });
     </script>
+
 </body>
 </html>"""
 
